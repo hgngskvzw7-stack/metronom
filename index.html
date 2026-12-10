@@ -242,6 +242,8 @@ svg{display:block}
 /* ===== v5: ergonomie ===== */
 .tools{display:block;margin:6px 0 8px}
 .tools .quick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#lcd,#dial,.concert{transition:filter .35s}
+body.silent #lcd,body.silent #dial,body.silent .concert{filter:grayscale(1) brightness(.82)}
 .vflash{position:fixed;inset:0;pointer-events:none;z-index:9000;opacity:0;background:#fff}
 .vflash.f1{animation:vf1 .28s ease-out}.vflash.fa{background:#ff3b2f;animation:vfa .26s ease-out}.vflash.fb{animation:vfb .16s ease-out}
 @keyframes vf1{0%{opacity:.9}100%{opacity:0}}@keyframes vfa{0%{opacity:.7}100%{opacity:0}}@keyframes vfb{0%{opacity:.14}100%{opacity:0}}
@@ -1257,11 +1259,12 @@ function renderSound() {
   $("flashSw").classList.toggle("on", S.flash); $("accSw").classList.toggle("on", S.accFlash !== false); $("vibSw").classList.toggle("on", S.vib);
   $("tFlash")?.classList.toggle("on", S.flash);
   $("qSilent").classList.toggle("on", !!S.silent);
+  document.body.classList.toggle("silent", !!S.silent);
 }
 $("vol").oninput = e => { S.vol = +e.target.value; if (master) master.gain.value = S.silent ? 0 : S.vol/100; $("volV").textContent = S.vol + " %"; persist(); };
 $("subVol").oninput = e => { S.subVol = +e.target.value; $("subVolV").textContent = S.subVol + " %"; persist(); };
 /* verze a kontrola aktualizace (GitHub Pages i iPhone si stránku pamatují) */
-const APP_VER = "6.4 · 10. 12.";
+const APP_VER = "6.5 · 10. 12.";
 $("appVer").textContent = "Verze " + APP_VER;
 function checkUpdate() {
   if (location.protocol !== "https:" || window.top !== window || !window.fetch) return;
