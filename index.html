@@ -435,6 +435,9 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
 .tn-ref b{font-family:var(--serif);font-size:26px;font-weight:600;min-width:86px;text-align:center}
 .tn-ref button,.oct button{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:24px}
 .micbtn{width:100%;height:56px;border-radius:28px;margin-top:16px;background:linear-gradient(180deg,#ff6153,#d3291f);color:#fff;font-size:18px;font-weight:600;box-shadow:0 10px 24px rgba(255,74,61,.3)}
+.tn-lvl{height:8px;border-radius:4px;background:rgba(243,237,226,.12);margin-top:12px;overflow:hidden}
+.tn-lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fd38a,#f3ede2 70%,#ff4a3d);transition:width .08s linear}
+.tn-diag{text-align:center;color:var(--muted);font-size:11px;opacity:.7;margin:6px 0 0;font-variant-numeric:tabular-nums}
 .micbtn.on{background:linear-gradient(180deg,#f7f2e9,#d4cab8);color:#14161b}
 .tn-sec{margin:20px 2px 8px;font-family:var(--serif);font-style:italic;font-size:24px;font-weight:600}
 .notes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -582,6 +585,8 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
     </div>
     <div class="tn-read"><div class="nt" id="tnNote">–</div><div class="hz" id="tnHz">&nbsp;</div></div>
     <button class="micbtn" id="micBtn">Ladit mikrofonem</button>
+    <div class="tn-lvl" id="tnLvlW" hidden><i id="tnLvl"></i></div>
+    <p class="tn-diag" id="tnDiag" hidden></p>
     <p class="tn-msg" id="tnMsg">Zahraj tón a ručička ukáže, jestli jsi nízko, nebo vysoko.</p>
     <div class="tn-row"><span class="l">Ladění A4</span><div class="tn-ref"><button id="a4m" aria-label="Snížit">−</button><b id="a4v">440 Hz</b><button id="a4p" aria-label="Zvýšit">+</button></div></div>
     <div class="tn-sec">Referenční tón</div>
@@ -1639,7 +1644,7 @@ function showPitch(freq) {
 function detectPitch(buf, sr) {
   let n = buf.length, rms = 0;
   for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
-  if (Math.sqrt(rms / n) < 0.012) return 0;
+  if (Math.sqrt(rms / n) < 0.004) return 0;
   let r1 = 0, r2 = n - 1; const th = 0.2;
   for (let i = 0; i < n / 2; i++) if (Math.abs(buf[i]) < th) { r1 = i; break; }
   for (let i = 1; i < n / 2; i++) if (Math.abs(buf[n - i]) < th) { r2 = n - i; break; }
@@ -1653,24 +1658,50 @@ function detectPitch(buf, sr) {
   if (a) T = T - bb / (2 * a);
   const f = sr / T; return f > 25 && f < 4200 ? f : 0;
 }
+let micFrame = 0;
 function micLoop() {
   if (!TN.an) return;
   TN.an.getFloatTimeDomainData(TN.buf);
+  let rms = 0, pk = 0; for (let i = 0; i < TN.buf.length; i++) { const v = TN.buf[i]; rms += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
+  rms = Math.sqrt(rms / TN.buf.length);
+  TN.pkMax = Math.max(TN.pkMax || 0, pk);
+  const db = rms > 0 ? 20 * Math.log10(rms) : -100;
+  $("tnLvl").style.width = clamp((db + 70) / 70 * 100, 0, 100) + "%";
   const f = detectPitch(TN.buf, ctx.sampleRate);
   if (f) showPitch(f);
+  if (++micFrame % 15 === 0) {
+    const tr = TN.mic && TN.mic.getAudioTracks()[0];
+    $("tnDiag").textContent = `zvuk: ${ctx.state} · ${ctx.sampleRate} Hz · mikrofon: ${tr ? tr.readyState + (tr.muted ? " (ztlumený)" : "") : "–"} · úroveň ${db.toFixed(0)} dB${f ? " · " + f.toFixed(1) + " Hz" : ""}`;
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (micFrame > 90 && !TN.pkMax) $("tnMsg").textContent = "Z mikrofonu nepřichází žádný signál. Zkus mikrofon vypnout a znovu zapnout, případně zavřít a znovu otevřít stránku.";
+    else if (micFrame > 90 && !f && db < -60) $("tnMsg").textContent = "Signál je velmi slabý. Přibliž telefon k nástroji.";
+    else if (f) $("tnMsg").textContent = "Poslouchám…";
+  }
   TN.raf = requestAnimationFrame(micLoop);
 }
 async function startMic() {
-  ensureAudio(); try { await ctx.resume(); } catch (e) {}
+  /* iPhone: v režimu „playback“ Safari mikrofon nepustí, proto přepnout na nahrávání */
+  try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) {}
+  ensureAudio(); try { ctx.resume(); } catch (e) {}
+  $("tnMsg").textContent = "Zapínám mikrofon…"; $("tnLvlW").hidden = false; $("tnDiag").hidden = false;
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no-api");
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e1) { if (e1 && e1.name === "NotAllowedError") throw e1; stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    try { await ctx.resume(); } catch (e) {}
     TN.mic = stream; const src = ctx.createMediaStreamSource(stream);
     TN.an = ctx.createAnalyser(); TN.an.fftSize = 2048; TN.buf = new Float32Array(TN.an.fftSize); src.connect(TN.an);
+    /* Safari zpracuje jen uzly napojené až na výstup, proto tichá cesta do reproduktoru */
+    TN.sink = ctx.createGain(); TN.sink.gain.value = 0; TN.an.connect(TN.sink); TN.sink.connect(ctx.destination); TN.src = src;
+    micFrame = 0; TN.pkMax = 0;
     $("micBtn").textContent = "Vypnout mikrofon"; $("micBtn").classList.add("on");
     $("tnMsg").textContent = "Poslouchám… zahraj jeden tón.";
     micLoop();
   } catch (e) {
+    $("tnLvlW").hidden = true; $("tnDiag").hidden = false;
+    $("tnDiag").textContent = "chyba: " + ((e && (e.name + " " + (e.message || ""))) || e);
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (x) {}
     $("tnMsg").textContent = window.top !== window
       ? "Mikrofon tady není dostupný. Ladit můžeš podle referenčních tónů níže."
       : (e && e.name === "NotAllowedError")
@@ -1680,6 +1711,9 @@ async function startMic() {
 }
 function stopMic() {
   cancelAnimationFrame(TN.raf); TN.an = null;
+  try { TN.src && TN.src.disconnect(); TN.sink && TN.sink.disconnect(); } catch (e) {} TN.src = TN.sink = null;
+  $("tnLvlW").hidden = true; $("tnDiag").hidden = true; $("tnMsg").textContent = "Zahraj tón a ručička ukáže, jestli jsi nízko, nebo vysoko.";
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   if (TN.mic) { TN.mic.getTracks().forEach(t => t.stop()); TN.mic = null; }
   $("micBtn").textContent = "Ladit mikrofonem"; $("micBtn").classList.remove("on");
 }
