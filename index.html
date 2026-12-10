@@ -420,7 +420,8 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
 .tempo-name,.strip b,.tools .quick button b,.sl-select select,.song .bpm,.p-head h1,.sheet h2,.run-title,.card .rng,.run-stats b,.wide,.play.tapc{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1}
 /* ladička */
 #v-tune{overflow:auto;padding-bottom:12px}
-#v-tune>*{flex:none}
+#v-tune>*,#v-tune>div>*{flex:none}
+.tn-left,.tn-right{display:contents}
 #v-tune .gauge{height:calc(min(100vw - 24px,380px) * 190 / 320)}
 .tn-head{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px}
 .tn-head h1{margin:0;font-family:var(--serif);font-style:italic;font-weight:600;font-size:44px}
@@ -501,6 +502,46 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
 .c-sec b{font-family:var(--serif);font-style:italic;font-size:22px;font-weight:600}
 .c-bar{width:min(80%,320px);height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px auto 0}
 .c-bar i{display:block;height:100%;width:0;background:var(--hand);transition:width .1s}
+/* ===== iPhone na boku ===== */
+@media (orientation:landscape) and (max-height:560px){
+  .app{max-width:none;display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:14px;
+    padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  #lcd{grid-column:1;grid-row:1;align-self:center;margin:0;width:380px;zoom:var(--lz,1)}
+  .view{grid-column:2;grid-row:1;min-height:0;overflow:auto}
+  .app:has(#lcd[hidden]) .view{grid-column:1/-1}
+  .tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1 * max(12px,env(safe-area-inset-left))) 0 calc(-1 * max(12px,env(safe-area-inset-right)));padding:3px 0 max(4px,env(safe-area-inset-bottom))}
+  .tabs button{flex-direction:row;gap:6px;font-size:12px}
+  .tabs svg{width:20px;height:20px}
+  #v-metro{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,215px);grid-template-rows:1fr auto;column-gap:12px;align-items:center;overflow:visible}
+  #v-metro .dial-wrap{grid-column:1;grid-row:1/3;container-type:inline-size;width:100%;height:100%}
+  #v-metro .dial{width:min(62dvh,250px,96cqw);height:min(62dvh,250px,96cqw)}
+  #v-metro .dial-hint,.play.tapc small{display:none}
+  #v-metro .tools{grid-column:2;grid-row:1;align-self:end;margin:0 0 8px}
+  #v-metro .tools .quick{grid-template-columns:repeat(3,1fr);gap:6px}
+  #v-metro .tools .quick button{height:min(54px,13dvh);min-width:0}
+  #v-metro .tools .quick button span{font-size:10.5px}
+  #v-metro .bottom-btns{grid-column:2;grid-row:2;align-self:start;grid-template-columns:1fr 1.5fr 1fr;gap:6px;padding:0 0 8px}
+  #v-metro .bottom-btns .pmb,.bigtap{height:min(60px,15dvh)}
+  .bigtap small{display:none}
+  .lcd{padding:12px 14px 10px}
+  #v-tune{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start;max-width:900px;margin:0 auto;width:100%}
+  #v-tune>.tn-head{display:none}
+  .tn-left,.tn-right{display:flex;flex-direction:column;min-width:0}
+  .tn-left{position:sticky;top:0}
+  #v-tune .gauge{height:min(calc(100dvh - 245px),calc((50vw - 40px) * 190 / 320));width:auto;max-width:100%;aspect-ratio:320/190;align-self:center;margin-top:8px}
+  #v-tune .tn-read{margin-top:4px}
+  #v-tune .micbtn{height:46px;margin-top:8px}
+  #v-tune .tn-sec{margin-top:8px}
+  .tn-right .tn-row:first-child{margin-top:8px}
+  .concert{padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .c-top button{height:38px}
+  .c-main{gap:4px}
+  #cListName{display:none}
+  .c-name{font-size:clamp(28px,6vw,44px)}
+  .c-bpm svg{max-height:22dvh;width:auto}
+  .c-dots{margin-top:2px}
+  .c-bot button{height:min(64px,17dvh);flex-direction:row;gap:8px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -586,6 +627,7 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
   <!-- Ladička -->
   <main class="view" id="v-tune" hidden>
     <div class="tn-head"><h1>Ladička</h1></div>
+    <div class="tn-left">
     <div class="gauge" id="gauge">
       <svg viewBox="0 0 320 190" id="gaugeSvg"></svg>
     </div>
@@ -594,6 +636,7 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
     <div class="tn-lvl" id="tnLvlW" hidden><i id="tnLvl"></i></div>
     <p class="tn-diag" id="tnDiag" hidden></p>
     <p class="tn-msg" id="tnMsg">Zahraj tón a ručička ukáže, jestli jsi nízko, nebo vysoko.</p>
+    </div><div class="tn-right">
     <div class="tn-row"><span class="l">Ladění A4</span><div class="tn-ref"><button id="a4m" aria-label="Snížit">−</button><b id="a4v">440 Hz</b><button id="a4p" aria-label="Zvýšit">+</button></div></div>
     <div class="tn-sec">Referenční tón</div>
     <div class="tn-row" style="margin-top:0"><span class="l">Oktáva</span><div class="oct"><button id="octM" aria-label="O oktávu níž">−</button><b id="octV">4</b><button id="octP" aria-label="O oktávu výš">+</button></div></div>
@@ -602,6 +645,7 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
     <div class="chips" id="instChips" style="justify-content:flex-start;margin-top:0"></div>
     <div class="strings" id="strings" style="margin-top:8px"></div>
     <p class="hint">Klepnutím tón zapneš, dalším klepnutím vypneš.</p>
+    </div>
   </main>
 
   <nav class="tabs">
@@ -1264,7 +1308,16 @@ function renderSound() {
 $("vol").oninput = e => { S.vol = +e.target.value; if (master) master.gain.value = S.silent ? 0 : S.vol/100; $("volV").textContent = S.vol + " %"; persist(); };
 $("subVol").oninput = e => { S.subVol = +e.target.value; $("subVolV").textContent = S.subVol + " %"; persist(); };
 /* verze a kontrola aktualizace (GitHub Pages i iPhone si stránku pamatují) */
-const APP_VER = "6.5 · 10. 12.";
+/* na boku: displej zmenšit, aby se vešel do levého sloupce */
+function fitLcd() {
+  const app = document.querySelector(".app"), l = $("lcd");
+  if (!matchMedia("(orientation:landscape) and (max-height:560px)").matches) { l.style.removeProperty("--lz"); return; }
+  const col = parseFloat(getComputedStyle(app).gridTemplateColumns) || 380;
+  const h = app.clientHeight - (document.querySelector(".tabs").offsetHeight || 0) - 16;
+  l.style.setProperty("--lz", Math.min(1.15, col / 380, h / (l.scrollHeight || 280)).toFixed(3));
+}
+addEventListener("resize", () => requestAnimationFrame(fitLcd)); addEventListener("orientationchange", () => setTimeout(fitLcd, 300)); setTimeout(fitLcd, 0);
+const APP_VER = "6.6 · 10. 12.";
 $("appVer").textContent = "Verze " + APP_VER;
 function checkUpdate() {
   if (location.protocol !== "https:" || window.top !== window || !window.fetch) return;
