@@ -716,6 +716,7 @@ body{font-family:Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;
   <div class="row">Bílý obvod displeje na první dobu<button class="switch" id="flashSw"></button></div>
   <div class="row">Červená lišta na plný přízvuk<button class="switch" id="accSw"></button></div>
   <div class="row">Vibrace na první dobu<button class="switch" id="vibSw"></button></div>
+  <p class="hint" id="appVer" style="text-align:center;opacity:.6;margin-top:14px"></p>
 </section>
 
 <!-- Pojmenování -->
@@ -1259,6 +1260,18 @@ function renderSound() {
 }
 $("vol").oninput = e => { S.vol = +e.target.value; if (master) master.gain.value = S.silent ? 0 : S.vol/100; $("volV").textContent = S.vol + " %"; persist(); };
 $("subVol").oninput = e => { S.subVol = +e.target.value; $("subVolV").textContent = S.subVol + " %"; persist(); };
+/* verze a kontrola aktualizace (GitHub Pages i iPhone si stránku pamatují) */
+const APP_VER = "6.4 · 10. 12.";
+$("appVer").textContent = "Verze " + APP_VER;
+function checkUpdate() {
+  if (location.protocol !== "https:" || window.top !== window || !window.fetch) return;
+  fetch(location.pathname + "?nocache=" + Date.now(), { cache: "no-store" }).then(r => r.text()).then(t => {
+    const m = t.match(/const APP_VER = "([^"]+)"/);
+    if (m && m[1] !== APP_VER && sessionStorage.getItem("m3.reloadFor") !== m[1] && !running) { sessionStorage.setItem("m3.reloadFor", m[1]); location.reload(); }
+  }).catch(() => {});
+}
+setTimeout(checkUpdate, 1500);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 $("qSilent").onclick = () => { S.silent = !S.silent; if (master) master.gain.value = S.silent ? 0 : S.vol / 100; persist(); renderSound(); toast(S.silent ? "Tichý režim: jen blikání" : "Zvuk zapnutý"); };
 if (!navigator.vibrate) { const r = $("vibSw").closest(".row"); if (r) r.hidden = true; }
 $("flashSw").onclick = () => { S.flash = !S.flash; persist(); renderSound(); };
